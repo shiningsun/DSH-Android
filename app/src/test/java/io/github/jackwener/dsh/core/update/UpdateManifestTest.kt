@@ -89,9 +89,9 @@ class UpdateManifestTest {
     }
 
     @Test fun sourcesStartWithTheReleaseAssetAndAreHttps() {
-        assertEquals("https://github.com/jackwener/DSH-Android/releases/latest/download/update.json", UpdateManifest.SOURCES.first())
+        assertEquals("https://github.com/shiningsun/DSH-Android/releases/latest/download/update.json", UpdateManifest.SOURCES.first())
         assertTrue(UpdateManifest.SOURCES.all { it.startsWith("https://") })
-        assertTrue(UpdateManifest.SOURCES.any { it.startsWith("https://cdn.jsdelivr.net/gh/jackwener/DSH-Android@main/update/latest.json") })
+        assertTrue(UpdateManifest.SOURCES.any { it.startsWith("https://cdn.jsdelivr.net/gh/shiningsun/DSH-Android@main/update/latest.json") })
     }
 
     @Test fun policyChecksOncePerDay() {

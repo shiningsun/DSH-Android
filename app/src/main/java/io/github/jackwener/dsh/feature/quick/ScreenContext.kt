@@ -20,7 +20,7 @@ object ScreenContext {
     fun captureFromAccessibility() {
         val svc = DshAccessibilityService.instance ?: return run { text = null; packageName = null }
         runCatching { svc.snapshot() }.getOrNull()?.let {
-            if (it.packageName != null && !it.packageName.startsWith("io.github.jackwener.dsh")) { text = it.text.take(8000); packageName = it.packageName }
+            if (it.packageName != null && !it.packageName.startsWith(io.github.jackwener.dsh.BuildConfig.APPLICATION_ID)) { text = it.text.take(8000); packageName = it.packageName }
         }
     }
 

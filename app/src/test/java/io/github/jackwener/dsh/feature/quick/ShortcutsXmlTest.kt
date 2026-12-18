@@ -16,7 +16,7 @@ class ShortcutsXmlTest {
         val shortcuts = Regex("""<shortcut\b(.*?)</shortcut>""", RegexOption.DOT_MATCHES_ALL).findAll(xml).map { it.groupValues[1] }.toList()
         fun attr(block: String, name: String) = Regex("""android:$name="([^"]+)"""").find(block)?.groupValues?.get(1)
         val byAction = shortcuts.associate { s ->
-            assertEquals("io.github.jackwener.dsh", attr(s, "targetPackage"))
+            assertEquals(io.github.jackwener.dsh.BuildConfig.APPLICATION_ID, attr(s, "targetPackage"))
             assertEquals(ShortcutActivity::class.java.name, attr(s, "targetClass"))
             attr(s, "action") to attr(s, "shortcutId")
         }

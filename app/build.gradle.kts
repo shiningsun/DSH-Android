@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.jackwener.dsh"
+        applicationId = "com.sunshineagents.dsh"
         minSdk = 29
         targetSdk = 36
         versionCode = 29
