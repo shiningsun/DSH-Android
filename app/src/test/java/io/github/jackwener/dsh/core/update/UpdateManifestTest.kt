@@ -82,9 +82,9 @@ class UpdateManifestTest {
     @Test fun committedManifestIsValid() {
         val f = File("../update/latest.json")
         assertTrue("run from the app module: ${f.absolutePath}", f.isFile)
-        val m = UpdateManifest.parse(f.readText(), "io.github.jackwener.dsh")
-        assertEquals(signer, m.signerSha256)
-        assertTrue(m.apk.urls.first().startsWith("https://github.com/jackwener/DSH-Android/releases/download/v${m.versionName}/"))
+        val m = UpdateManifest.parse(f.readText(), "com.sunshineagents.dsh")
+        assertEquals("b8605eecb750c636a0765c28483fbf1be677f3668b8c890a1c28e7c5652e60d4", m.signerSha256)
+        assertTrue(m.apk.urls.first().startsWith("https://github.com/shiningsun/DSH-Android/releases/download/v${m.versionName}/"))
         assertTrue(m.notes.keys.containsAll(listOf("zh", "en")))
     }
 
