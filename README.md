@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/screenshots/hero.webp" width="100%" alt="DSH-Android：让 DSH 替你用手机">
+<img src="docs/screenshots/hero.webp" width="100%" alt="DSH-Android: let DSH use your phone for you">
 
 <br />
 
-不要 root，不用电脑，直接跑在你的安卓手机上。真正的手机 Agent，替你把手机上的事干完。
+No root, no computer. A real phone agent that runs right on your Android phone and gets things done for you.
 
-在安卓手机上运行 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）：让它操作 App、整理文件、修改系统设置，或者自动执行任务。
+Run [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh) on Android: have it operate apps, organize files, change system settings, or run tasks automatically.
 
 > **Fork notice**: this is an independent fork of [jackwener/DSH-Android](https://github.com/jackwener/DSH-Android) (Apache-2.0), maintained by [shiningsun](https://github.com/shiningsun) and released here. It uses its own app ID (`com.sunshineagents.dsh`) and signing key, so it installs next to the original and does not update it.
 
@@ -14,14 +14,206 @@
 ![Android](https://img.shields.io/badge/Android-10%2B-34A853?style=flat-square&logo=android&logoColor=white)
 ![ABI](https://img.shields.io/badge/ABI-arm64--v8a-555?style=flat-square)
 ![Engine](https://img.shields.io/badge/engine-dsh%200.2.2%20%C2%B7%20Node%2024-4D6BFE?style=flat-square)
-![Root](https://img.shields.io/badge/root-不需要-34A853?style=flat-square)
+![Root](https://img.shields.io/badge/root-not%20needed-34A853?style=flat-square)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)
 
-**[下载 APK](../../releases/latest)** • **[快速开始](#快速开始)** • **[架构](#架构)** • **[从源码构建](#开发者)**
+**English** • **[中文](#中文)**
+
+**[Download APK](../../releases/latest)** • **[Quick start](#quick-start)** • **[Architecture](#architecture)** • **[Build from source](#for-developers)**
 
 </div>
 
 ---
+
+## Highlights
+
+- **Works with the apps on your phone**: send WeChat messages and summarize group chats, pull content from Xiaohongshu, apply and say hello on BOSS Zhipin, place orders on Taobao, and more.
+- **It operates, you keep using your phone**: once authorized, the agent can read the screen, tap and type, and you can pause, stop or interject at any time. On Android 14+ there is a "do not disturb" mode: with Shizuku or self-connected ADB set up, the agent works on a virtual display and doesn't take over your screen.
+- **Summon it from any app**: chat and hand off tasks from a floating bubble, or send the current screen to it and ask "how should I reply to this?" or "save this for me". The long-press app-icon shortcuts (new chat, voice task, send current screen) can also be bound to your phone's side key.
+- **A Linux environment on the phone**: the agent can run Python, process files you send it, and run scripts it writes itself.
+- **Use the agent on your computer while away**: under Settings → Remote hosts, enter an IP / domain, port and credentials (password or private key). The app drives the dsh installed on your computer or server over SSH. Chat, traces and approvals stay on the phone while the work runs on the computer.
+
+## Screenshots
+
+<img src="docs/screenshots/showcase-dark.webp" width="100%" alt="Screenshots: home, operating the phone, trace, summon anywhere, phone permissions, conversation list">
+
+## Quick start
+
+1. Download the APK from [Releases](../../releases/latest) and install it (arm64, Android 10 or later).
+2. Sign in to your DeepSeek account, or enter an [API key](https://platform.deepseek.com/api_keys). You can also add other providers under Settings → Model services.
+3. Just say what you want done, for example "list the 5 largest files in my Downloads folder". When a task needs a permission, the app walks you through enabling it.
+4. Optional: under Settings → Phone permissions, install Shizuku in one tap and turn on "Start on boot (wireless debugging)" in Shizuku. On phones where Shizuku can't be installed (Android 11+), use "Direct ADB authorization" on the same page and pair once with the wireless debugging pairing code.
+
+## Connect to a computer (remote mode)
+
+1. On your computer (Linux / macOS), run sshd and install dsh 0.2.2 or later: `npm i -g @deepseek-ai/dsh`.
+2. On the phone, open Settings → Remote hosts → Add remote host. Enter the host address (IPv4 / IPv6 / domain), port (default 22) and username, and choose a password or private key (optionally with a passphrase). You can also set a working directory, dsh command path, model and environment variables.
+3. Tap "Test connection", check the host fingerprint that appears (on the computer: `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), trust it, and save.
+4. At the top of the sidebar, switch the workspace from "This phone" to the host. New conversations then run on the computer. If you aren't on the same LAN, you need a public address, port forwarding, or a network such as Tailscale.
+
+Remote sessions use the tools and configuration of the dsh on the computer. Phone capabilities (screen reading, notifications, SMS and so on) and session modes exist only in local sessions. Passwords and private keys are stored encrypted with the Android Keystore. If a host fingerprint changes, the connection is refused and you are warned.
+
+## What it can do
+
+- **Files**: find, organize, move, rename, compress and extract; read text in PDF / Word / Excel / PowerPoint files.
+- **Screen and apps**: read the screen, tap, swipe and type (via the accessibility service); open an app or jump straight to a specific page.
+- **System settings**: brightness, volume, do not disturb, alarms, Wi‑Fi, Bluetooth, location; read and reply to notifications; control media playback.
+- **Automation**: run on a schedule, or trigger on conditions such as connecting to Wi‑Fi/Bluetooth, starting to charge, arriving somewhere, or receiving a notification.
+- **Other model providers**: besides DeepSeek, add OpenAI, Claude, Gemini, Grok, OpenRouter, Kimi, Zhipu GLM, Qwen, Volcano Ark, MiniMax, SiliconFlow, StepFun, or any OpenAI-compatible endpoint. Enter a key, fetch the model list, and switch in the model picker. Reasoning effort is remembered per model, and only the levels the model supports are listed.
+- **The full dsh**: dsh runs unmodified (no fork), so skills, MCP, sub-agents and web search all work.
+- **No root or Termux needed**: one APK is all it takes. Shizuku or self-connected ADB (wireless debugging pairing, no Shizuku required) is optional and unlocks more system toggles. If you already have Termux, after a one-time authorization the agent can also hand commands to your own Termux (`termux_run`, alongside the built-in environment).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph main[":main process (Kotlin · Compose)"]
+    UI["Chat · Trace · Approvals<br/>Overlay · Settings"]
+    CAP["CapabilityHub<br/>device tools"]
+    TRG["TriggerHub<br/>automation"]
+    SVC["Accessibility · Notification listener<br/>Assistant · IME"]
+  end
+  subgraph engine[":engine process (foreground service)"]
+    NODE["libnode.so<br/>Node 24 · bionic"]
+    DSH["dsh --profile android<br/>+ device / guard / account plugins"]
+  end
+  SHZ["Shizuku (optional)"]
+  API["DeepSeek API"]
+
+  UI <-- "dsh SDK JSON-RPC (stdio)" --> DSH
+  DSH <-- "capability bridge JSON-RPC (socketpair)" --> CAP
+  TRG --> DSH
+  CAP --- SVC
+  CAP -. shell permission .-> SHZ
+  NODE --- DSH
+  DSH -- HTTPS --> API
+```
+
+- **The engine is embedded in the app**: Node 24 is compiled into an Android-native shared library and started over JNI in the `:engine` foreground service. No proot, no Termux, and no Android 12+ "phantom process" limits.
+- **No fork of dsh**: the app talks to dsh only through its SDK protocol. Android-specific adaptation lives in plugins and a small number of patches.
+- **Phone capabilities live on the app side**: every device tool is implemented in Kotlin and exposed to dsh over a private socket channel (see the [engine contract](docs/ENGINE-CONTRACT.md)).
+
+## Requirements
+
+Android 10 or later, arm64-v8a. The package is about 110 MB; leave about 500 MB free. Access to the DeepSeek API is required.
+
+## If installation fails
+
+- **"No signature" or "unsigned" error**: since v0.3.5 the package carries v1, v2 and v3 signatures, so use v0.3.5 or later. Earlier versions had only a v2 signature, which some installers, file managers and app stores on Chinese phones don't accept.
+- **"Parse error" / "There was a problem parsing the package"**: usually the package didn't download completely, or it was renamed after being forwarded through WeChat or QQ (for example to `.apk.1`). Download it again from Releases and check that the SHA-256 matches the release notes before installing.
+- **"Signature mismatch with the installed app"**: the version on your phone was built by you or came from elsewhere, so its signature differs from the official release. Uninstall it first, then install (this clears app data).
+- **"Incompatible" / "Not compatible with your device"**: the app supports only arm64-v8a phones on Android 10 or later.
+- **"Blocked harmful app" warning**: see the next section.
+
+## "Blocked harmful app" warning during install
+
+DSH-Android isn't distributed on Google Play and uses accessibility, notification access, SMS and similar capabilities, so Google Play Protect may flag it as harmful. After you have checked that the downloaded APK matches the SHA-256 in the release notes, you can install it like this:
+
+- **Installing on the phone**: in the dialog tap "More details", then "Install anyway". Don't tap "Got it", which cancels the install.
+- **With `adb install`**: the command prints nothing for a long time because the phone is waiting for you to handle the dialog above, so look at the phone screen. You can also run `adb shell settings put global verifier_verify_adb_installs 0` first to skip the check for adb installs, and set it back to `1` afterwards.
+
+## Current limitations
+
+- **Can't operate other apps while the screen is locked**: with a secure lock screen the system doesn't allow operating other apps' UI. Such tasks pause and ask you to unlock and continue. Tasks that use system APIs (files, settings, notifications and so on) keep running while locked.
+- **Shizuku must be restarted after a reboot**: turn on Shizuku's "Start on boot (wireless debugging)" (needs Shizuku 13.6+ and Android 11+).
+- **Chinese-market ROMs**: some models need "Display pop-up windows while running in the background" and "Autostart" allowed manually for the floating bubble and background automation to work reliably. The app's health-check page tells you.
+- **Third-party models**: only OpenAI-compatible Chat Completions endpoints (HTTPS) are supported; context is treated as 128K for all of them. Reasoning effort is listed only for model families the engine recognizes (Kimi, GLM, Qwen, GPT, Claude, Doubao and so on). For custom or renamed models, declare "Reasoning control" manually under Settings → Model services → Model settings, otherwise no reasoning effort is shown and the endpoint's own default applies. Web search is provided by DeepSeek, so using a third-party model requires a separate DeepSeek API key. Tool-calling quality depends on the model you pick.
+- **Cold start**: the engine's cold start currently takes about 5 seconds and is still being optimized.
+- **Remote mode**: needs dsh 0.2.2 or later on the computer (Linux / macOS; Windows OpenSSH isn't supported yet). If the network drops or switches, the turn running on the computer is interrupted and resumes automatically after reconnecting. Remote sessions can't attach files from the phone (images are fine).
+- **The engine runs on demand**: by default the engine stops 5 minutes after a task ends, and when the app goes to the background, plugin timers and bot connections stop with it. This is intentional, to save power. For plugins that must stay online (heartbeat, QQ bot and the like), turn on "Keep engine resident" under Settings → About → Background keep-alive (this shows a persistent notification) and allow autostart and background running as that page suggests.
+
+## For developers
+
+<details>
+<summary><b>Build from source</b></summary>
+
+You need JDK 21, the Android SDK (compileSdk 37.2) and NDK r29. When building on an arm64 Linux host, also pass `-Pandroid.aapt2FromMavenOverride=<path to the arm64 aapt2>`.
+
+```bash
+# 1. Native libraries (libnode etc.): download the prebuilt artifacts and verify hashes, no need to build Node yourself
+native/prebuilt.sh fetch            # → toolchains/out/jniLibs/arm64-v8a/
+
+# 2. Engine package: dsh + plugins + patches → engine.zip
+OUT_DIR=<engineOut> js/build-engine.sh
+
+# 3. APK
+./gradlew :app:assembleDebug -Pdsh.engineOut=<engineOut>
+```
+
+- The prebuilt artifact tag is derived from the Node version plus a hash of all native patches (for example `native-node24.22.1-caacecde44`). You only need to rebuild when upgrading Node or changing native patches: run `native/build.sh`, then publish with `native/prebuilt.sh publish`.
+- Host end-to-end test (calls the real DeepSeek API): `node js/test/host-e2e.mjs`. Put the API key in a file and point the `DSH_E2E_KEY_FILE` environment variable at it (default `~/.config/dsh/deepseek_api_key`).
+
+</details>
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+```text
+app/        Android app (Kotlin · Compose · Hilt · Room)
+  core/engine/       engine process, JNI launch, crash recovery
+  core/capability/   device tools (files, screen, system, notifications, media, ...)
+  core/trigger/      automation rules and event sources
+  feature/           UI: chat, trace, quick panel, automation, settings, sign-in
+js/         dsh android profile, plugins, patches, build-engine.sh → engine.zip
+native/     Node 24 Android build, JNI wrapper, native plugins, prebuilt-artifact scripts
+tools/      generator scripts: strings, icons, README hero image (tools/ui/hero.py), in-app update manifest (make-update-manifest.py), etc.
+update/     latest.json: the latest-version manifest the in-app updater reads (docs/RELEASE.md)
+docs/       architecture notes, engine contract, design tokens, screenshots
+```
+
+</details>
+
+<details>
+<summary><b>Translate / add a UI language</b></summary>
+
+`app/src/main/res/values/` is Chinese (the default) and `values-en/` is English. Adding a language takes two steps:
+
+1. Create `app/src/main/res/values-<language code>/`, copy every `strings*.xml` from `values-en/` and translate it (lint's MissingTranslation check flags anything you miss).
+2. Add a line `<locale android:name="<language code>" />` to `app/src/main/res/xml/locales_config.xml`.
+
+The options under Settings → General → Language and "App language" in Android 13+ system settings both read this list, so no code changes are needed; the unit test `LocalesConfigTest` checks that the two stay consistent. The language passed to the engine (`DSH_ANDROID_LOCALE`) follows the app language.
+
+</details>
+
+<details>
+<summary><b>Design docs</b></summary>
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Engine contract (app ↔ dsh)](docs/ENGINE-CONTRACT.md)
+- [Design tokens](docs/design-tokens.md)
+- [Release process (including the in-app update.json)](docs/RELEASE.md)
+
+</details>
+
+## Acknowledgements
+
+- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness): the agent engine
+- [Node.js](https://nodejs.org); the Android build draws on the approaches of [Termux](https://github.com/termux/termux-packages) and [nodejs-mobile](https://github.com/nodejs-mobile/nodejs-mobile)
+- [Shizuku](https://github.com/RikkaApps/Shizuku) (Apache-2.0): the app bundles the official package
+- [ripgrep](https://github.com/BurntSushi/ripgrep)
+- [Apache MINA SSHD](https://mina.apache.org/sshd-project/) (Apache-2.0) and [EdDSA-Java](https://github.com/str4d/ed25519-java) (CC0): the SSH client for remote mode
+- [dsh-llm-service-lite](https://github.com/snnh/dsh-llm-service-lite) (MIT, snnh): the third-party model adapter, bundled unmodified in `js/packages/llm-service-lite/`
+- [magpie](https://github.com/yetone/magpie) (MIT): provider preset URLs and experience integrating with dsh (grouping by protocol, maxTokens and compaction thresholds)
+
+## Disclaimer
+
+This is a community project. It is not affiliated with or endorsed by DeepSeek. "DeepSeek" and related trademarks belong to their respective owners.
+
+## License
+
+[Apache License 2.0](LICENSE). Bundled third-party components (Node.js, dsh, dsh-llm-service-lite, Shizuku, ripgrep and others) are under their own licenses.
+
+---
+
+# 中文
+
+不要 root，不用电脑，直接跑在你的安卓手机上。真正的手机 Agent，替你把手机上的事干完。
+
+在安卓手机上运行 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)（dsh）：让它操作 App、整理文件、修改系统设置，或者自动执行任务。
+
+**[English](#highlights)** • **中文**
+
+**[下载 APK](../../releases/latest)** • **[快速开始](#快速开始)** • **[架构](#架构)** • **[从源码构建](#开发者)**
 
 ## 亮点
 
