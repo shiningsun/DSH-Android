@@ -40,6 +40,8 @@ class DshApp : Application(), coil3.SingletonImageLoader.Factory {
         CoroutineScope(SupervisorJob() + Dispatchers.Default + guard).launch {
             // Import :engine crash records (ApplicationExitInfo / tombstones) from earlier runs.
             runCatching { engine.get().collectExits() }
+            // Copies a plugin panel's file picker made (cache/panel-uploads) live one day.
+            runCatching { io.github.jackwener.dsh.core.extensions.PanelUploads.purge(this@DshApp) }
             runCatching { triggers.get().sync() }.onFailure { android.util.Log.e("DshApp", "automation sync failed", it) }
             if (settings.get().current().floatingBall) runCatching { FloatingBallService.setEnabled(this@DshApp, true) }
             runCatching { agentScreen.get().restoreLeftoverMutes() }

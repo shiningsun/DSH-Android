@@ -15,4 +15,7 @@
     <string name="err_panel_unknown_node">Этого элемента больше нет; панель обновлена.</string>
     <string name="err_panel_rate_limited">Слишком много действий подряд; попробуйте чуть позже.</string>
     <string name="err_panel_failed">Ошибка панели плагина.</string>
+    <string name="panel_upload_too_large">«%1$s» больше %2$d МБ и не добавлен</string>
+    <string name="panel_upload_too_many">За раз можно выбрать не более %1$d файлов; остальные не добавлены</string>
+    <string name="panel_upload_failed">Не удалось прочитать «%1$s»</string>
 </resources>

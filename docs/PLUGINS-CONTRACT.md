@@ -281,7 +281,7 @@ npmmirror installs from mainland networks.
 ## 9. Native panels (for plugin authors, #103)
 
 A plugin can give the phone a face of its own: pages it declares at run time and renders as a tree of the app's
-controls (column, row, card, text, Markdown, image, list item, switch, input, choice, button, progress). The app draws
+controls (column, row, card, text, Markdown, image, list item, switch, input, choice, button, file picker, progress). The app draws
 them in its own style; the plugin keeps all state and gets the user's input as actions. Wire protocol, node fields and
 limits: [ENGINE-CONTRACT §2.9](ENGINE-CONTRACT.md#29-plugin-panels--androidpanel-and-androidextpage-103). Meant for
 status, switches, lists and summaries; a plugin's charts, graphs, diffs and wizards stay in its web UI.
@@ -303,6 +303,13 @@ status, switches, lists and summaries; a plugin's charts, graphs, diffs and wiza
   - `action({ pageId, nodeId, event, value })` (≤ 30 s): change your state; return nothing, or `{ error: 'text' }` to
     refuse with a message the user sees. A throw shows "<plugin>'s panel failed: <first line>". The page is re-rendered
     after every action; call `refresh()` when your state changes on its own (a timer, a background job).
+- **`FilePicker`** lets the user choose files: `{ type: 'FilePicker', id, text, variant?, multiple?, accept?, onPick }`.
+  The app opens the system picker, copies each pick into its own storage and calls `action` with `value` = the
+  absolute path of the copy (a string; a string[] when `multiple`). The plugin cannot browse shared storage itself
+  and never sees the original Uri. Read the file right away or copy it: copies are deleted after 24 h. At most 10 files
+  per pick, 25 MB each (an over-limit file is skipped with a message, no action is sent for it). Not every app version
+  has it, so ask first and leave the control out otherwise:
+  `const canPick = ctx.androidPanel.supports?.('FilePicker') === true`.
 - The page lives as long as the ctx that declared it: stopping, reloading (a config edit) or removing the plugin removes
   it, and an open page shows "panel unavailable" until the plugin declares it again. Actions only ever reach the page
   that rendered the node.

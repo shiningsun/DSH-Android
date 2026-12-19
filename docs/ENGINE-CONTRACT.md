@@ -522,7 +522,7 @@ restart.
 
 **Tree.** Each node is `{type, id?, enabled?, …}`; texts are `LocalizedText` (string or `{tag: text}`); a bare string is
 a `Text`. Handlers are `{event, value?}` or just the event string; a control sends `value` = its own (switch: boolean,
-input: string, choice: string, or string[] when `multiple`), a button / list item its handler's `value` (or null).
+input: string, choice: string, or string[] when `multiple`, file picker: a path, or string[] when `multiple`), a button / list item its handler's `value` (or null).
 
 | type | fields | app |
 |---|---|---|
@@ -536,7 +536,12 @@ input: string, choice: string, or string[] when `multiple`), a button / list ite
 | `Input` | `title?`, `value`, `placeholder?`, `secret?`, `multiline?`, `onChange` | text field; sent 0.6 s after typing pauses and before any other action of the page; a `secret` input's value is never sent to the app (`filled: true` instead) |
 | `Choice` | `title?`, `options: (string \| {value, label})[]` (≤ 64), `selected`, `multiple?`, `onChange` | segmented (≤ 4), menu, or checkboxes when `multiple` |
 | `Button` | `text`, `variant?: 'primary' \| 'secondary' \| 'danger' \| 'ghost'`, `onClick` | |
+| `FilePicker` | `text`, `variant?` (as `Button`), `multiple?`, `accept?: string[]` (≤ 16 MIME filters such as `application/pdf`, `image/*`; invalid ones are dropped; none = any file), `onPick` | a button that opens the system file picker (`OpenDocument`, or `OpenMultipleDocuments` when `multiple`). Each pick is copied into the app's own storage (`<cacheDir>/panel-uploads/<random8>/<sanitized name>`, readable by the engine process) and the action's `value` is that **absolute path** (a string; a string[] when `multiple`, in pick order). The plugin never gets the `content://` Uri or the file's original location. Limits: 25 MB per file, 10 files per pick; a file over the limit or unreadable is skipped with a message in the app and nothing is sent for it (with no file left, no action at all). Copies older than 24 h are deleted at app start and at engine start |
 | `Progress` | `value?` (0..1; absent = indeterminate), `text?` | |
+
+**Detecting a control.** `ctx.androidPanel.supports(type)` → boolean (`supports('FilePicker')`). An app older than a control
+has no such node type and shows "unsupported: <type>" for it, and one older than `supports` has no such method: call it as
+`ctx.androidPanel.supports?.('FilePicker') === true` and leave the control out otherwise.
 
 Anything else is shown as the text "unsupported: <type>" (its children dropped); unknown fields and non-enum styles
 are dropped. Interactive nodes without an `id` get one (`~1`, …). No layout, colours, sizes or scripts. No links into the

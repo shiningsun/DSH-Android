@@ -16,4 +16,7 @@
     <string name="err_panel_unknown_node">这个控件已经不在了，面板已刷新。</string>
     <string name="err_panel_rate_limited">操作太频繁，请稍后再试。</string>
     <string name="err_panel_failed">插件面板出错。</string>
+    <string name="panel_upload_too_large">“%1$s”超过 %2$d MB，没有添加</string>
+    <string name="panel_upload_too_many">一次最多选 %1$d 个文件，多出的没有添加</string>
+    <string name="panel_upload_failed">无法读取“%1$s”</string>
 </resources>

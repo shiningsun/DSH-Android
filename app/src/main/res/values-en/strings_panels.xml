@@ -15,4 +15,7 @@
     <string name="err_panel_unknown_node">That control is gone; the panel was refreshed.</string>
     <string name="err_panel_rate_limited">Too many actions at once; try again in a moment.</string>
     <string name="err_panel_failed">The plugin\'s panel failed.</string>
+    <string name="panel_upload_too_large">“%1$s” is larger than %2$d MB and was not added</string>
+    <string name="panel_upload_too_many">You can pick up to %1$d files at once; the rest were not added</string>
+    <string name="panel_upload_failed">Could not read “%1$s”</string>
 </resources>

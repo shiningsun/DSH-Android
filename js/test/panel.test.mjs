@@ -299,3 +299,41 @@ test('a ListItem links to the plugin\'s own pages only', async () => {
   const f = await h.call('android/ext/page/open', { pageId: 'a.home' })
   assert.deepEqual(f.tree.children.map(c => c.page), ['a.docs', undefined, 'a.docs'])
 })
+
+test('FilePicker: known fields, validated accept, a handler is required, paths reach the action', async () => {
+  const t = sanitizeTree({ type: 'Column', children: [
+    { type: 'FilePicker', id: 'attach', text: 'Attach file', variant: 'secondary', multiple: true, accept: ['application/pdf', 'IMAGE/*', 'image/*', 'bad', 'text/', '*/*', 5, null, 'a b/c'], onPick: 'attach', color: 'red' },
+    { type: 'FilePicker', id: 'one', title: 'One', variant: 'neon', accept: 'application/pdf', onPick: { event: 'pick', value: 'x' } },
+    { type: 'FilePicker', id: 'bare', text: 'Bare', accept: ['nope'], onPick: 'bare', enabled: false },
+    { type: 'FilePicker', id: 'nohandler', text: 'No handler' },
+    { type: 'FilePicker', text: 'Many', accept: Array.from({ length: 40 }, (_, i) => `application/x-t${i}`), onPick: 'many' },
+  ] })
+  const k = t.tree.children
+  assert.deepEqual(k[0], { type: 'FilePicker', text: 'Attach file', variant: 'secondary', multiple: true, accept: ['application/pdf', 'image/*', '*/*'], onPick: { event: 'attach' }, id: 'attach' })
+  assert.deepEqual(k[1], { type: 'FilePicker', text: 'One', accept: ['application/pdf'], onPick: { event: 'pick', value: 'x' }, id: 'one' })
+  assert.deepEqual(k[2], { type: 'FilePicker', text: 'Bare', enabled: false, onPick: { event: 'bare' }, id: 'bare' })
+  // Without a handler the node is drawn but offers no event: an action on it is refused ("panel-unknown-node").
+  assert.equal(k[3].onPick, undefined)
+  assert.equal(t.handlers.get('attach').has('attach'), true)
+  assert.equal(t.handlers.get('nohandler')?.has('pick') ?? false, false)
+  assert.equal(k[4].accept.length, LIMITS.accept)
+  assert.equal(k[4].id, '~1')
+})
+
+test('FilePicker: the plugin gets the staged path (a string, or a string[] when multiple) and can detect support', async () => {
+  const calls = []
+  const h = host()
+  h.page(plugin('mail'), { id: 'compose', title: 'Compose', render: () => ({ type: 'FilePicker', id: 'attach', text: 'Attach', multiple: true, onPick: 'attach' }),
+    action: a => { calls.push(a) } })
+  await h.call('android/ext/page/open', { pageId: 'mail.compose' })
+  const paths = ['/data/user/0/app/cache/panel-uploads/ab12cd34/a.pdf', '/data/user/0/app/cache/panel-uploads/ab12cd34/b.png']
+  assert.deepEqual(await h.call('android/ext/action', { pageId: 'mail.compose', nodeId: 'attach', event: 'attach', value: paths }), {})
+  assert.deepEqual(await h.call('android/ext/action', { pageId: 'mail.compose', nodeId: 'attach', event: 'attach', value: paths[0] }), {})
+  assert.deepEqual(calls.map(c => c.value), [paths, paths[0]])
+  // Only the event the node offered.
+  assert.ok((await h.call('android/ext/action', { pageId: 'mail.compose', nodeId: 'attach', event: 'other', value: 'x' })).error)
+  const panels = createPanels({ notify() {}, timers: { setTimeout, clearTimeout } })
+  assert.equal(panels.service.supports('FilePicker'), true)
+  assert.equal(panels.service.supports('Chart'), false)
+  assert.equal(panels.service.supports(), false)
+})

@@ -72,6 +72,8 @@ class EngineService : Service() {
             val stderr = ParcelFileDescriptor.open(stderrFile,
                 ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_WRITE_ONLY or ParcelFileDescriptor.MODE_TRUNCATE)
 
+            // Same one-day rule as at app start: the engine is what reads these copies.
+            io.github.jackwener.dsh.core.extensions.PanelUploads.purge(this@EngineService)
             EngineRuntimeEnv.apply(this@EngineService, env)
             Os.setenv("DSH_BRIDGE_FD", bridgeFd.toString(), true)
             File(env.getString("TMPDIR") ?: cacheDir.path).mkdirs()

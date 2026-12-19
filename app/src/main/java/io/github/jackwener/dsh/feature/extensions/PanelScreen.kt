@@ -1,6 +1,9 @@
 package io.github.jackwener.dsh.feature.extensions
 
 import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -80,6 +83,7 @@ import io.github.jackwener.dsh.core.extensions.PanelNode
 import io.github.jackwener.dsh.core.extensions.PanelPage
 import io.github.jackwener.dsh.core.extensions.PanelRevisions
 import io.github.jackwener.dsh.core.extensions.PanelTextStyle
+import io.github.jackwener.dsh.core.extensions.PanelUploads
 import io.github.jackwener.dsh.core.extensions.UserError
 import io.github.jackwener.dsh.core.platform.Workspace
 import io.github.jackwener.dsh.core.session.AttachmentImage
@@ -247,6 +251,27 @@ class PanelViewModel @Inject constructor(
             inputJob?.cancel()
             flushInputs()
             send(nodeId, handler.event, value ?: handler.value)
+        }
+    }
+
+    /**
+     * A FilePicker's result: each [uris] entry is copied into app storage ([PanelUploads]; at most [PanelUploads.MAX_FILES],
+     * each at most [PanelUploads.MAX_BYTES]) and the plugin gets the path(s), never the Uri. A file that is too large or
+     * unreadable is reported and skipped; with nothing left, nothing is sent.
+     */
+    fun pick(nodeId: String?, handler: PanelHandler?, uris: List<Uri>, multiple: Boolean) {
+        if (nodeId == null || handler == null || uris.isEmpty()) return
+        viewModelScope.launch {
+            fun say(message: String) { _messages.tryEmit(UserError("panel-upload", message)) }
+            if (uris.size > PanelUploads.MAX_FILES) say(context.getString(R.string.panel_upload_too_many, PanelUploads.MAX_FILES))
+            val paths = ArrayList<String>()
+            for (uri in uris.take(PanelUploads.MAX_FILES)) when (val r = PanelUploads.stage(context, uri)) {
+                is PanelUploads.Result.Staged -> paths += r.file.path
+                is PanelUploads.Result.TooLarge -> say(context.getString(R.string.panel_upload_too_large, r.name, PanelUploads.MAX_BYTES / (1024 * 1024)))
+                is PanelUploads.Result.Failed -> say(context.getString(R.string.panel_upload_failed, r.name))
+            }
+            if (paths.isEmpty()) return@launch
+            act(nodeId, handler, if (multiple) JsonArray(paths.map(::JsonPrimitive)) else JsonPrimitive(paths.first()))
         }
     }
 
@@ -442,12 +467,8 @@ private fun NodeView(node: PanelNode, inCard: Boolean, divider: Boolean = false)
         is PanelNode.Input -> InputView(node, inset)
         is PanelNode.Choice -> ChoiceView(node, inset)
         is PanelNode.Button -> DButton(node.text, { p.vm.act(node.id, node.onClick) }, inset, size = BtnSize.Sm,
-            enabled = p.enabled && node.enabled && node.onClick != null, variant = when (node.variant) {
-                PanelButtonVariant.Primary -> BtnVariant.Primary
-                PanelButtonVariant.Secondary -> BtnVariant.Outline
-                PanelButtonVariant.Danger -> BtnVariant.Danger
-                PanelButtonVariant.Ghost -> BtnVariant.Ghost
-            })
+            enabled = p.enabled && node.enabled && node.onClick != null, variant = node.variant.btn())
+        is PanelNode.FilePicker -> FilePickerView(node, inset)
         is PanelNode.Progress -> Column(inset.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             node.text?.let { Text(it, style = DshType.xs13, color = c.labelSecondary) }
             val v = node.value
@@ -457,6 +478,24 @@ private fun NodeView(node: PanelNode, inCard: Boolean, divider: Boolean = false)
         }
         is PanelNode.Unsupported -> Text(stringResource(R.string.panel_unsupported, node.type), inset, style = DshType.xxs12, color = c.labelTertiary)
     }
+}
+
+private fun PanelButtonVariant.btn() = when (this) {
+    PanelButtonVariant.Primary -> BtnVariant.Primary
+    PanelButtonVariant.Secondary -> BtnVariant.Outline
+    PanelButtonVariant.Danger -> BtnVariant.Danger
+    PanelButtonVariant.Ghost -> BtnVariant.Ghost
+}
+
+/** A button that opens the system picker; the picks are copied into the app and the plugin gets their paths. */
+@Composable
+private fun FilePickerView(node: PanelNode.FilePicker, modifier: Modifier) {
+    val p = LocalPanel.current
+    val types = node.accept.ifEmpty { listOf("*/*") }.toTypedArray()
+    val one = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) p.vm.pick(node.id, node.onPick, listOf(uri), multiple = false) }
+    val many = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> p.vm.pick(node.id, node.onPick, uris, multiple = true) }
+    DButton(node.text, { if (node.multiple) many.launch(types) else one.launch(types) }, modifier, size = BtnSize.Sm,
+        enabled = p.enabled && node.enabled && node.onPick != null, variant = node.variant.btn())
 }
 
 @Composable

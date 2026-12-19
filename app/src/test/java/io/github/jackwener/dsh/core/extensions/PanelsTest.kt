@@ -68,6 +68,28 @@ class PanelsTest {
         assertEquals(PanelHandler("refresh", JsonPrimitive(3)), (row.children[1] as PanelNode.Button).onClick)
     }
 
+    @Test fun filePickerKeepsValidMimeFiltersAndItsHandler() {
+        val p = parse("""{"type":"Column","children":[
+            {"type":"FilePicker","id":"attach","text":"Attach file","variant":"secondary","multiple":true,
+             "accept":["application/pdf","IMAGE/*","image/*","bad","text/","*/*",5,null],"onPick":"attach"},
+            {"type":"FilePicker","id":"one","title":"One","accept":"application/pdf","onPick":{"event":"pick","value":"x"}},
+            {"type":"FilePicker","id":"none","text":"Bare","accept":["nope"],"enabled":false}
+        ]}""")
+        val k = (p.root as PanelNode.Column).children
+        assertEquals(PanelNode.FilePicker("attach", "Attach file", PanelButtonVariant.Secondary, true,
+            listOf("application/pdf", "image/*", "*/*"), PanelHandler("attach")), k[0])
+        assertEquals(PanelNode.FilePicker("one", "One", PanelButtonVariant.Primary, false, listOf("application/pdf"),
+            PanelHandler("pick", JsonPrimitive("x"))), k[1])
+        // No handler: drawn disabled by the screen; no usable filter: any file.
+        assertEquals(PanelNode.FilePicker("none", "Bare", PanelButtonVariant.Primary, false, emptyList(), null, enabled = false), k[2])
+        // At most 16 filters, however many the engine (or a newer one) sends.
+        val many = buildJsonObject {
+            put("type", "FilePicker"); put("text", "m")
+            put("accept", buildJsonArray { repeat(40) { add(JsonPrimitive("application/x-t$it")) } })
+        }
+        assertEquals(16, (PanelTree.parse(many, "en").root as PanelNode.FilePicker).accept.size)
+    }
+
     @Test fun unknownTypesBecomeUnsupportedAndUntypedNodesAreDropped() {
         val p = parse("""{"type":"Column","children":[{"type":"Chart","data":[1,2],"children":[{"type":"Text","text":"x"}]},{"text":"no type"},7,null,{"type":"Text","text":"ok"}]}""")
         val k = (p.root as PanelNode.Column).children

@@ -81,6 +81,12 @@ sealed interface PanelNode {
         data class Option(val value: String, val label: String)
     }
     data class Button(val id: String?, val text: String, val variant: PanelButtonVariant, val onClick: PanelHandler?, val enabled: Boolean = true) : PanelNode
+    /**
+     * A button that opens the system file picker (§2.9). Each pick is copied into app storage ([PanelUploads]) and [onPick]
+     * gets its path (a string, or a string[] when [multiple]). [accept]: MIME filters, empty = any file.
+     */
+    data class FilePicker(val id: String?, val text: String, val variant: PanelButtonVariant, val multiple: Boolean, val accept: List<String>,
+                          val onPick: PanelHandler?, val enabled: Boolean = true) : PanelNode
     /** [value] 0..1, null = indeterminate. */
     data class Progress(val value: Float?, val text: String?) : PanelNode
     data class Unsupported(val type: String) : PanelNode
@@ -90,7 +96,7 @@ sealed interface PanelNode {
 data class ParsedPanel(val root: PanelNode?, val truncated: Boolean)
 
 object PanelTree {
-    data class Limits(val nodes: Int = 512, val depth: Int = 16, val text: Int = 8192, val options: Int = 64)
+    data class Limits(val nodes: Int = 512, val depth: Int = 16, val text: Int = 8192, val options: Int = 64, val accept: Int = 16)
     val LIMITS = Limits()
 
     /**
@@ -113,6 +119,9 @@ object PanelTree {
             is JsonObject -> (el["event"] as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotEmpty() }
                 ?.let { PanelHandler(it, el["value"]?.takeIf { v -> v !is JsonNull }) }
             else -> null
+        }
+        fun variant(el: JsonElement?) = when ((el as? JsonPrimitive)?.contentOrNull) {
+            "secondary" -> PanelButtonVariant.Secondary; "danger" -> PanelButtonVariant.Danger; "ghost" -> PanelButtonVariant.Ghost; else -> PanelButtonVariant.Primary
         }
         fun visit(el: JsonElement?, depth: Int): PanelNode? {
             val o = when (el) {
@@ -182,9 +191,13 @@ object PanelTree {
                     }.filter { it in values }.distinct().let { if (multiple) it else it.take(1) }
                     PanelNode.Choice(id, s("title"), options, selected, multiple, handler(o["onChange"]), enabled)
                 }
-                "Button" -> PanelNode.Button(id, s("text") ?: s("title").orEmpty(), when ((o["variant"] as? JsonPrimitive)?.contentOrNull) {
-                    "secondary" -> PanelButtonVariant.Secondary; "danger" -> PanelButtonVariant.Danger; "ghost" -> PanelButtonVariant.Ghost; else -> PanelButtonVariant.Primary
-                }, handler(o["onClick"]), enabled)
+                "Button" -> PanelNode.Button(id, s("text") ?: s("title").orEmpty(), variant(o["variant"]), handler(o["onClick"]), enabled)
+                "FilePicker" -> PanelNode.FilePicker(id, s("text") ?: s("title").orEmpty(), variant(o["variant"]), b("multiple"),
+                    when (val a = o["accept"]) {
+                        is JsonArray -> a.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
+                        is JsonPrimitive -> listOfNotNull(a.contentOrNull?.takeIf { a.isString })
+                        else -> emptyList()
+                    }.filter { MIME.matches(it) }.map { it.lowercase() }.distinct().take(limits.accept), handler(o["onPick"]), enabled)
                 "Progress" -> PanelNode.Progress((o["value"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { !b("indeterminate") && it.isFinite() }
                     ?.toFloat()?.coerceIn(0f, 1f), s("text"))
                 else -> PanelNode.Unsupported(type.take(64))
@@ -195,6 +208,8 @@ object PanelTree {
     }
 
     private val ATTACHMENT = Regex("sha256:[a-f0-9]{64}")
+    /** A MIME filter for the system picker: `type/subtype`, either side may be `*` (same shape the engine accepts). */
+    private val MIME = Regex("^(?:\\*|[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126})/(?:\\*|[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]{0,126})$")
     private val WEB = Regex("^https?://\\S+$", RegexOption.IGNORE_CASE)
 }
 

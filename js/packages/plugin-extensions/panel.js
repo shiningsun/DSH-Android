@@ -12,14 +12,16 @@ import { localizedText, userError } from './errors.js'
 import { packageOfModule } from './rows.js'
 
 export const LIMITS = Object.freeze({
-  nodes: 512, depth: 16, text: 8192, options: 64,
+  nodes: 512, depth: 16, text: 8192, options: 64, accept: 16,
   framesPerSecond: 4, actionsPerSecond: 16,
   renderTimeoutMs: 5000, actionTimeoutMs: 30000,
 })
-export const NODE_TYPES = Object.freeze(['Column', 'Row', 'Card', 'Text', 'Markdown', 'Image', 'ListItem', 'Switch', 'Input', 'Choice', 'Button', 'Progress'])
+export const NODE_TYPES = Object.freeze(['Column', 'Row', 'Card', 'Text', 'Markdown', 'Image', 'ListItem', 'Switch', 'Input', 'Choice', 'Button', 'FilePicker', 'Progress'])
 export const ENTRIES = Object.freeze(['plugin-detail', 'sidebar', 'none'])
 const TEXT_STYLES = new Set(['title', 'body', 'caption'])
 const BUTTON_VARIANTS = new Set(['primary', 'secondary', 'danger', 'ghost'])
+// A MIME filter for the system file picker: `type/subtype`, either side may be `*`.
+const ACCEPT = /^(?:\*|[a-z0-9][a-z0-9!#$&^_.+-]{0,126})\/(?:\*|[a-z0-9][a-z0-9!#$&^_.+-]{0,126})$/i
 const LOCAL_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/
 const ICON = /^[a-z0-9][a-z0-9-]{0,31}$/
 const ATTACHMENT = /^sha256:[a-f0-9]{64}$/
@@ -157,6 +159,17 @@ export function sanitizeTree(input, { resolvePage = () => undefined } = {}) {
         if (BUTTON_VARIANTS.has(raw.variant)) out.variant = raw.variant
         handler = ['onClick', handlerOf(raw.onClick)]
         break
+      case 'FilePicker': {
+        // The app opens the system picker, copies each pick into its own storage and sends the path(s) (a string, or
+        // string[] when `multiple`): the plugin never sees a content:// Uri.
+        set('text', textOf(raw.text ?? raw.title))
+        if (BUTTON_VARIANTS.has(raw.variant)) out.variant = raw.variant
+        if (raw.multiple === true) out.multiple = true
+        const accept = [...new Set((Array.isArray(raw.accept) ? raw.accept : [raw.accept]).filter(a => typeof a === 'string' && ACCEPT.test(a)).map(a => a.toLowerCase()))]
+        if (accept.length > 0) out.accept = accept.slice(0, LIMITS.accept)
+        handler = ['onPick', handlerOf(raw.onPick)]
+        break
+      }
       case 'Progress':
         if (typeof raw.value === 'number' && Number.isFinite(raw.value) && raw.indeterminate !== true) out.value = Math.min(1, Math.max(0, raw.value))
         set('text', textOf(raw.text))
@@ -349,6 +362,8 @@ export function createPanels({ notify, log = () => {}, bundleOf = page => page.p
     [TRACKER]: { property: 'ctx', noShadow: true },
     /** Declares a page of the calling plugin; see ENGINE-CONTRACT §2.9. */
     page(spec) { return register(this?.ctx, spec) },
+    /** Whether this app draws a node type (`supports('FilePicker')`): an older app lacks the method itself, so call it as `ctx.androidPanel.supports?.(type)`. */
+    supports(type) { return typeof type === 'string' && NODE_TYPES.includes(type) },
   }
 
   return {
