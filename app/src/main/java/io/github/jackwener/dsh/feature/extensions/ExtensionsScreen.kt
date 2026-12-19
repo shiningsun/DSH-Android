@@ -257,7 +257,7 @@ private fun PluginsTab(vm: ExtensionsViewModel, open: (Route) -> Unit) {
             IconBtn(R.drawable.dsw_plus_outline, { menu = true }, contentDescription = stringResource(R.string.ext_add_menu_link), tint = c.labelPrimary)
             DMenu(menu, { menu = false }) {
                 MenuItem(stringResource(R.string.ext_add_menu_link), { menu = false; linkDialog = true }, icon = R.drawable.dsw_link_outline)
-                MenuItem(stringResource(R.string.ext_add_menu_file), { menu = false; pick.launch(arrayOf("application/gzip", "application/x-gzip", "application/x-tar", "application/zip", "application/octet-stream")) }, icon = R.drawable.dsw_folder_open_outline)
+                MenuItem(stringResource(R.string.ext_add_menu_file), { menu = false; pick.launch(arrayOf("*/*")) }, icon = R.drawable.dsw_folder_open_outline)
                 MenuItem(stringResource(R.string.ext_add_menu_index), { menu = false; open(IndexesRoute) }, icon = R.drawable.dsw_flat_list_outline)
             }
         }
