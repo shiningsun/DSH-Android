@@ -1,21 +1,21 @@
 {
   "format": 1,
   "packageName": "com.sunshineagents.dsh",
-  "versionCode": 30,
-  "versionName": "0.3.12",
+  "versionCode": 31,
+  "versionName": "0.3.13",
   "minSdk": 29,
   "apk": {
-    "name": "DSH-Android-v0.3.12-arm64.apk",
-    "size": 111977463,
-    "sha256": "8bcaf2c5b2992328d9dac930e95138f42b207458394f763d18d63a5af189ea31",
+    "name": "DSH-Android-v0.3.13-arm64.apk",
+    "size": 111977436,
+    "sha256": "a8b5b2637c30ff3bddea399fcfae73c08413fc01c2072050eb9d400253eed1d4",
     "urls": [
-      "https://github.com/shiningsun/DSH-Android/releases/download/v0.3.12/DSH-Android-v0.3.12-arm64.apk"
+      "https://github.com/shiningsun/DSH-Android/releases/download/v0.3.13/DSH-Android-v0.3.13-arm64.apk"
     ]
   },
   "signerSha256": "b8605eecb750c636a0765c28483fbf1be677f3668b8c890a1c28e7c5652e60d4",
   "notes": {
-    "zh": "- **这个分支的第一个版本**（[shiningsun/DSH-Android](https://github.com/shiningsun/DSH-Android)，基于 jackwener/DSH-Android 的 `7deb3c4`）。使用独立的应用 ID `com.sunshineagents.dsh` 和独立签名，可以和原版 DSH-Android 同时安装，不会更新原版，两者的数据互不相通\n- **打开侧边栏时收起键盘**：用菜单按钮或边缘滑动打开侧边栏时，键盘会自动收起\n- 更新来自本仓库的 Release（设置 → 关于 → 检查更新）\n- 其余与上游一致；仅支持 arm64-v8a，Android 10 及以上。除键盘修复在一台真机上验证过外，其余未单独测试",
-    "en": "- **First release of this fork** ([shiningsun/DSH-Android](https://github.com/shiningsun/DSH-Android), based on jackwener/DSH-Android at `7deb3c4`). It has its own app ID, `com.sunshineagents.dsh`, and its own signing key, so it installs next to the original DSH-Android and does not update it. Data is not shared between the two.\n- **Keyboard hides when the sidebar opens**: opening the sidebar by the menu button or an edge swipe now takes the keyboard down.\n- Updates come from this repository's releases (Settings → About → Check for updates).\n- Built from unmodified upstream sources otherwise; arm64-v8a only, Android 10 and up. The release was not tested beyond the keyboard fix on one device."
+    "zh": "- **修复：插件“选择文件”现在能选中 `.tgz` 文件。** 设置 → 扩展 → 从文件添加时，选择器按 MIME 类型过滤，很多 `.tgz` / `.tar.gz` 文件显示为灰色无法选中。现在显示所有文件；选中后如果文件类型不支持，会给出提示。\n- **修复：扩展面板里输入的文字丢失。** 输入停顿计时器把自己的协程取消了，导致第一个输入框的内容没有发给插件（例如插件登录表单里的密码）。\n- **如果你在本版本之前安装过 v0.3.12，请更新或重装：** 最先发布的 v0.3.12 安装包缺少引擎文件，聊天无法启动。Release 页面上的 v0.3.12 已替换为修复后的版本，但之前下载的那份仍然有问题。本版本包含引擎。\n- 更新来自本仓库的 Release（设置 → 关于 → 检查更新）。应用 ID（`com.sunshineagents.dsh`）和签名与 v0.3.12 相同。\n- 仅支持 arm64-v8a，Android 10 及以上。两项修复在一台真机上测试过。",
+    "en": "- **Fix: the plugin file picker now shows `.tgz` files.** Settings → Extensions → add from file filtered files by a MIME list, so many `.tgz` / `.tar.gz` files were greyed out and could not be selected. The picker now shows every file; an unsupported file type is refused with a message after you pick it.\n- **Fix: typed text in extension panels was dropped.** The typing-pause timer cancelled its own coroutine, so the first field value never reached the plugin (for example a password typed into a plugin's login form).\n- **If you installed v0.3.12 before this release, update or reinstall:** the first v0.3.12 APK published was missing the engine bundle, so chats could not start. v0.3.12 on the releases page was replaced with a fixed build, but a copy downloaded earlier is still broken. This release includes the engine.\n- Updates come from this repository's releases (Settings → About → Check for updates). Same app ID (`com.sunshineagents.dsh`) and signing key as v0.3.12.\n- arm64-v8a only, Android 10 and up. Tested on one device (the two fixes above)."
   },
-  "publishedAt": "2026-12-19T00:09:05Z"
+  "publishedAt": "2026-12-19T03:30:46Z"
 }
