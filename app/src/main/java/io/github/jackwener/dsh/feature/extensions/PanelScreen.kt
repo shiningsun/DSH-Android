@@ -244,6 +244,7 @@ class PanelViewModel @Inject constructor(
     fun act(nodeId: String?, handler: PanelHandler?, value: JsonElement? = null) {
         if (nodeId == null || handler == null) return
         viewModelScope.launch {
+            inputJob?.cancel()
             flushInputs()
             send(nodeId, handler.event, value ?: handler.value)
         }
@@ -257,10 +258,11 @@ class PanelViewModel @Inject constructor(
         inputJob = viewModelScope.launch { delay(INPUT_PAUSE_MS); flushInputs() }
     }
 
-    fun flushInputsNow() { viewModelScope.launch { flushInputs() } }
+    fun flushInputsNow() { inputJob?.cancel(); viewModelScope.launch { flushInputs() } }
 
+    // Never cancels inputJob here: the pause timer calls this from inside inputJob, and cancelling itself made the
+    // first suspending send() throw, so typed text was dropped. Callers that are not the timer cancel it first.
     private suspend fun flushInputs() {
-        inputJob?.cancel()
         val items = pendingInputs.toList()
         pendingInputs.clear()
         items.forEach { (id, p) -> send(id, p.first.event, JsonPrimitive(p.second)) }
