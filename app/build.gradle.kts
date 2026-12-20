@@ -23,8 +23,8 @@ android {
         applicationId = "com.sunshineagents.dsh"
         minSdk = 29
         targetSdk = 36
-        versionCode = 31
-        versionName = "0.3.13"
+        versionCode = 32
+        versionName = "0.3.14"
         ndk { abiFilters += "arm64-v8a" }
         // Bundled official Shizuku APK (in-app install/update); pinned in tools/fetch-shizuku.sh.
         buildConfigField("String", "SHIZUKU_VERSION", "\"${shizukuPin("VERSION")}\"")
